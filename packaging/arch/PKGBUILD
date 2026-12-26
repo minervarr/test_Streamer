@@ -31,7 +31,7 @@ pkgname=('streamer-universal'
 pkgver=r70.gf5aa1e7
 pkgrel=1
 arch=('x86_64')
-url='https://github.com/minervarr/src-streamer'
+url='https://github.com/minervarr/src_Streamer'
 license=('AGPL3')
 
 # TagLib, SQLite3 (amalgamation), CLI11, tomlplusplus and KawusapiCC are all
@@ -53,13 +53,13 @@ makedepends=('git' 'cmake' 'ninja' 'vulkan-headers'
 options=('!lto')
 
 # Local build (before a push): point these at clones, e.g.
-#   STREAMER_SRC=~/code/minervarr/src-streamer CANVAS_SRC=~/code/minervarr/src-vulkan-canvas-engine ENGINE_SRC=~/code/minervarr/src-vulkan-font-engine makepkg -f
-_streamer_repo="${STREAMER_SRC:+git+file://${STREAMER_SRC}}"; : "${_streamer_repo:=git+https://github.com/minervarr/src-streamer.git}"
-_canvas_repo="${CANVAS_SRC:+git+file://${CANVAS_SRC}}";       : "${_canvas_repo:=git+https://github.com/minervarr/src-vulkan-canvas-engine.git}"
-_engine_repo="${ENGINE_SRC:+git+file://${ENGINE_SRC}}";       : "${_engine_repo:=git+https://github.com/minervarr/src-vulkan-font-engine.git}"
+#   STREAMER_SRC=~/code/minervarr/src_Streamer CANVAS_SRC=~/code/minervarr/src_VkCanvasLbLaw ENGINE_SRC=~/code/minervarr/src_VulkanFontEngine makepkg -f
+_streamer_repo="${STREAMER_SRC:+git+file://${STREAMER_SRC}}"; : "${_streamer_repo:=git+https://github.com/minervarr/src_Streamer.git}"
+_canvas_repo="${CANVAS_SRC:+git+file://${CANVAS_SRC}}";       : "${_canvas_repo:=git+https://github.com/minervarr/src_VkCanvasLbLaw.git}"
+_engine_repo="${ENGINE_SRC:+git+file://${ENGINE_SRC}}";       : "${_engine_repo:=git+https://github.com/minervarr/src_VulkanFontEngine.git}"
 source=("streamer::${_streamer_repo}#branch=${STREAMER_BRANCH:-main}"
-        "src-vulkan-canvas-engine::${_canvas_repo}#branch=main"
-        "src-vulkan-font-engine::${_engine_repo}#branch=main"
+        "src_VkCanvasLbLaw::${_canvas_repo}#branch=main"
+        "src_VulkanFontEngine::${_engine_repo}#branch=main"
         'streamer.desktop'
         'streamer.svg')
 sha256sums=('SKIP'
@@ -109,7 +109,7 @@ prepare() {
     # network, a deliberate deviation from Arch policy — the same one
     # Matrix_Player's PKGBUILD documents and accepts for the same reason.
     git submodule update --init --recursive
-    ( cd "${srcdir}/src-vulkan-font-engine" && git submodule update --init --recursive )   # FreeType
+    ( cd "${srcdir}/src_VulkanFontEngine" && git submodule update --init --recursive )   # FreeType
 }
 
 build() {
@@ -202,7 +202,7 @@ _package_variant() {
     for f in \
         "third_party/curl/COPYING:curl" \
         "third_party/taglib/COPYING.LGPL:taglib" \
-        "../src-vulkan-canvas-engine/LICENSE:Vk_Canvas_Lb_LAW"
+        "../src_VkCanvasLbLaw/LICENSE:Vk_Canvas_Lb_LAW"
     do
         _src="streamer/${f%%:*}"; _name="${f##*:}"
         [[ -f "${_src}" ]] && install -Dm644 "${_src}" "${_lic}/LICENSE.${_name}"
