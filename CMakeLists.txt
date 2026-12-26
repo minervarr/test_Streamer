@@ -8,8 +8,8 @@
 #
 #   cmake -S test_Streamer -B build -G Ninja && cmake --build build && ctest --test-dir build
 #
-# src_Streamer needs its submodules checked out (git submodule update --init --recursive), and the sibling
-# repositories src_VkCanvasLbLaw and src_VulkanFontEngine (or -DVK_CANVAS_DIR=... -DFONT_ENGINE_DIR=...).
+# src_Streamer needs its submodules checked out (git submodule update --init --recursive; this includes
+# src_VkCanvasLbLaw and src_VulkanFontEngine), and the sibling repos test_VkCanvasLbLaw (Wayland glue) and test_VulkanFontEngine.
 # CMake downloads CLI11, tomlplusplus and the SQLite amalgamation at configure time (network). The Android
 # app is NOT built or tested from here.
 cmake_minimum_required(VERSION 3.22)
@@ -38,6 +38,14 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 enable_testing()
+
+# Linux Wayland window glue (not part of src_): the working copy kept in test_VkCanvasLbLaw
+# (recipe: doc_VkCanvasLbLaw/recipes/RECIPE_LINUX_WAYLAND.tex). Must be set before src_Streamer is added.
+set(STREAMER_GLUE_LINUX_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../test_VkCanvasLbLaw/glue/linux" CACHE PATH
+    "Wayland glue used to build the GUI")
+# app_shell's min-text-size generator lives in test_VulkanFontEngine (needs its FreeType submodule).
+set(FONT_ENGINE_TEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../test_VulkanFontEngine" CACHE PATH
+    "test_VulkanFontEngine checkout (tools/min_text_size)")
 
 # The program as a subproject (same target names as the monolith).
 add_subdirectory("${STREAMER_SRC_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/program")

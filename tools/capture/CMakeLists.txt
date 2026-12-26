@@ -8,6 +8,9 @@
 # (VK_CANVAS_DIR) and the global targets of the GUI (shaders, vk_canvas_*, app_shell, generate_ui_min_text_size)
 # already exist. The executable lands next to streamer_gui (<build>/program/gui) because FileAssetReader reads
 # <exe dir>/assets/, which streamer_gui's build already filled (shaders, fonts).
+# capture.hh/capture.cc of the canvas live in test_VkCanvasLbLaw/capture (they are a test tool, not essential).
+set(STREAMER_CAPTURE_HEADER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../test_VkCanvasLbLaw/capture" CACHE PATH
+    "test_VkCanvasLbLaw/capture")
 set(_gui_src "${STREAMER_SRC_DIR}/gui/src")
 set(_gui_bin "${CMAKE_BINARY_DIR}/program/gui")
 
@@ -26,10 +29,12 @@ add_executable(streamer_gui_capture
 foreach(_cfg "" _DEBUG _RELEASE _RELWITHDEBINFO _MINSIZEREL)
     set_target_properties(streamer_gui_capture PROPERTIES RUNTIME_OUTPUT_DIRECTORY${_cfg} "${_gui_bin}")
 endforeach()
+# Same C++17 as src_Streamer (directory-scoped there); GCC would default to C++20 where u8string() breaks.
+set_target_properties(streamer_gui_capture PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
 add_dependencies(streamer_gui_capture gui_shared_shaders gui_compute_shaders gui_shaders generate_ui_min_text_size)
 target_include_directories(streamer_gui_capture PRIVATE
     ${_gui_src}
-    ${VK_CANVAS_DIR}/core/capture
+    ${STREAMER_CAPTURE_HEADER_DIR}   # capture.hh (headless capture of the canvas)
     ${VK_CANVAS_DIR}/app_shell
 )
 # app_shell but NOT app_shell_wayland: the portable half supplies Host, AppView and FrameInputView, while the Wayland
