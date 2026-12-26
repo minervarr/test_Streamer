@@ -42,6 +42,32 @@ enable_testing()
 # The program as a subproject (same target names as the monolith).
 add_subdirectory("${STREAMER_SRC_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/program")
 
+# ── Developer CLI `streamer` (cli/main.cpp) ─────────────────────────────────
+# It used to be src/main.cpp. A command-line front end is a developer tool, so it lives here; the essential
+# repository only provides streamer_core (backend shared by the GUI and this CLI). Output: <build>/streamer, as before.
+include(FetchContent)
+FetchContent_Declare(CLI11
+    GIT_REPOSITORY https://github.com/CLIUtils/CLI11.git
+    GIT_TAG        v2.4.2
+)
+FetchContent_MakeAvailable(CLI11)
+add_executable(streamer cli/main.cpp)
+# Same standard as src_Streamer (its CMAKE_CXX_STANDARD is directory-scoped): the CLI uses std::filesystem::path::u8string()
+# as std::string, which only compiles as C++17.
+set_target_properties(streamer PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+target_link_libraries(streamer PRIVATE streamer_core CLI11::CLI11)
+if(MSVC)
+    target_compile_options(streamer PRIVATE /MP /W3 /utf-8
+        $<$<CONFIG:Release>:/O2> $<$<CONFIG:Release>:/Ob2>
+        $<$<CONFIG:Release>:/arch:AVX2>)
+endif()
+
+# ── streamer_gui_capture: headless, native-resolution UI screenshot tool (tools/capture) ──
+# Debug-only, Linux-only. Needs the GUI to be configured (it reuses its shader and font targets).
+if(TARGET streamer_gui AND CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT WIN32 AND NOT ANDROID)
+    add_subdirectory(tools/capture)
+endif()
+
 # Same name and command as the monolith's gui/CMakeLists.txt (desktop only, when the GUI is built).
 if(TARGET streamer_gui AND NOT ANDROID)
   add_test(NAME streamer_gui_selftest COMMAND streamer_gui --selftest)

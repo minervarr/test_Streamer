@@ -37,11 +37,11 @@ $BuildDir = "build"
 if (-not (Test-Path (Join-Path $BuildDir "streamer.exe"))) {
     throw "$BuildDir\streamer.exe not found. Run without -SkipBuild, or run scripts\windows\build.bat first."
 }
-if (-not (Test-Path (Join-Path $BuildDir "gui\streamer_gui.exe"))) {
-    throw "$BuildDir\gui\streamer_gui.exe not found. Run without -SkipBuild, or run scripts\windows\build.bat first."
+if (-not (Test-Path (Join-Path $BuildDir "program\gui\streamer_gui.exe"))) {
+    throw "$BuildDir\program\gui\streamer_gui.exe not found. Run without -SkipBuild, or run scripts\windows\build.bat first."
 }
 
-$Version = (Get-Content "VERSION" -Raw).Trim()
+$Version = (Get-Content "..\src_Streamer\VERSION" -Raw).Trim()
 Write-Host "Packaging Streamer v$Version..."
 
 # Explicit allowlist copy into a scratch directory — deliberately never a
@@ -56,9 +56,9 @@ if (Test-Path $StageDir) { Remove-Item -Recurse -Force $StageDir }
 New-Item -ItemType Directory -Force -Path "$StageDir\gui" | Out-Null
 
 Copy-Item (Join-Path $BuildDir "streamer.exe") (Join-Path $StageDir "streamer.exe")
-Copy-Item (Join-Path $BuildDir "gui\streamer_gui.exe") (Join-Path $StageDir "gui\streamer_gui.exe")
+Copy-Item (Join-Path $BuildDir "program\gui\streamer_gui.exe") (Join-Path $StageDir "gui\streamer_gui.exe")
 
-$AssetsSrc = Join-Path $BuildDir "gui\assets"
+$AssetsSrc = Join-Path $BuildDir "program\gui\assets"
 if (-not (Test-Path $AssetsSrc)) { throw "Expected build output missing: $AssetsSrc" }
 Copy-Item $AssetsSrc (Join-Path $StageDir "gui\assets") -Recurse
 Write-Host "Staged streamer.exe, gui\streamer_gui.exe, and gui\assets\ into $StageDir"
@@ -88,7 +88,7 @@ $StageDirAbs = (Resolve-Path $StageDir).Path
 $OutDirAbs = (Resolve-Path $OutDir).Path
 
 Write-Host "Compiling installer with Inno Setup..."
-& $IsccPath "/DMyAppVersion=$Version" "/DMyStageDir=$StageDirAbs" "/DMyOutDir=$OutDirAbs" "packaging\windows\streamer.iss"
+& $IsccPath "/DMyAppVersion=$Version" "/DMyStageDir=$StageDirAbs" "/DMyOutDir=$OutDirAbs" "..\src_windows_Streamer\streamer.iss"
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
 
 Write-Host ""

@@ -3,3 +3,7 @@
 compile_commands.json
 .cache/
 .clangd
+
+# Python caches
+__pycache__/
+*.pyc

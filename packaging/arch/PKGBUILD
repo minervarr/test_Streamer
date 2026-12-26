@@ -53,16 +53,20 @@ makedepends=('git' 'cmake' 'ninja' 'vulkan-headers'
 options=('!lto')
 
 # Local build (before a push): point these at clones, e.g.
-#   STREAMER_SRC=~/code/minervarr/src_Streamer CANVAS_SRC=~/code/minervarr/src_VkCanvasLbLaw ENGINE_SRC=~/code/minervarr/src_VulkanFontEngine makepkg -f
+#   STREAMER_SRC=~/code/minervarr/src_Streamer TEST_SRC=~/code/minervarr/test_Streamer CANVAS_SRC=~/code/minervarr/src_VkCanvasLbLaw ENGINE_SRC=~/code/minervarr/src_VulkanFontEngine makepkg -f
 _streamer_repo="${STREAMER_SRC:+git+file://${STREAMER_SRC}}"; : "${_streamer_repo:=git+https://github.com/minervarr/src_Streamer.git}"
+# The developer CLI (`streamer`) and the top-level build live in test_Streamer, built beside src_Streamer.
+_test_repo="${TEST_SRC:+git+file://${TEST_SRC}}";             : "${_test_repo:=git+https://github.com/minervarr/test_Streamer.git}"
 _canvas_repo="${CANVAS_SRC:+git+file://${CANVAS_SRC}}";       : "${_canvas_repo:=git+https://github.com/minervarr/src_VkCanvasLbLaw.git}"
 _engine_repo="${ENGINE_SRC:+git+file://${ENGINE_SRC}}";       : "${_engine_repo:=git+https://github.com/minervarr/src_VulkanFontEngine.git}"
-source=("streamer::${_streamer_repo}#branch=${STREAMER_BRANCH:-main}"
+source=("src_Streamer::${_streamer_repo}#branch=${STREAMER_BRANCH:-main}"
+        "test_Streamer::${_test_repo}#branch=main"
         "src_VkCanvasLbLaw::${_canvas_repo}#branch=main"
         "src_VulkanFontEngine::${_engine_repo}#branch=main"
         'streamer.desktop'
         'streamer.svg')
 sha256sums=('SKIP'
+            'SKIP'
             'SKIP'
             'SKIP'
             'SKIP'
@@ -96,15 +100,15 @@ _slangc() {
 }
 
 pkgver() {
-    cd "${srcdir}/streamer"
+    cd "${srcdir}/src_Streamer"
     # No git tags/version manifest exist; just count+hash off main.
     printf "r%s.g%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 
 prepare() {
-    cd "${srcdir}/streamer"
+    cd "${srcdir}/src_Streamer"
 
-    # Submodules of the app (curl, taglib, KawusapiCC, fonts); the canvas (with app_shell) and the font engine are
+    # Submodules of the app (curl, taglib, src_KobuzapiLib, fonts); the canvas (with app_shell) and the font engine are
     # the shared checkouts cloned beside the app (sources above, named like the sibling folders). This touches the
     # network, a deliberate deviation from Arch policy — the same one
     # Matrix_Player's PKGBUILD documents and accepts for the same reason.
@@ -129,7 +133,7 @@ build() {
         # runs during configure, not just in prepare(). Documented here rather
         # than worked around: pre-populating a FetchContent cache would need
         # its own tracked infrastructure this project doesn't have yet.
-        cmake -S streamer -B "build-${_v}" -G Ninja \
+        cmake -S test_Streamer -B "build-${_v}" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DSTREAMER_GUI=ON \
             -DVCE_SLANGC="$(_slangc)" \
@@ -174,10 +178,10 @@ _package_variant() {
     install -dm755 "${pkgdir}/opt/streamer"
     install -Dm755 "build-${_v}/streamer" "${pkgdir}/opt/streamer/streamer"
 
-    if [[ -x "build-${_v}/gui/streamer_gui" ]]; then
-        install -Dm755 "build-${_v}/gui/streamer_gui" \
+    if [[ -x "build-${_v}/program/gui/streamer_gui" ]]; then
+        install -Dm755 "build-${_v}/program/gui/streamer_gui" \
             "${pkgdir}/opt/streamer/gui/streamer_gui"
-        cp -r "build-${_v}/gui/assets" "${pkgdir}/opt/streamer/gui/assets"
+        cp -r "build-${_v}/program/gui/assets" "${pkgdir}/opt/streamer/gui/assets"
         find "${pkgdir}/opt/streamer/gui/assets" -type f -exec chmod 644 {} +
     fi
 
@@ -198,13 +202,13 @@ _package_variant() {
     # Paths tolerate a submodule reorganising its own license file.
     local _lic="${pkgdir}/usr/share/licenses/streamer-${_v}" f _src _name
     install -dm755 "${_lic}"
-    install -Dm644 streamer/LICENSE "${_lic}/LICENSE"
+    install -Dm644 src_Streamer/LICENSE "${_lic}/LICENSE"
     for f in \
         "third_party/curl/COPYING:curl" \
         "third_party/taglib/COPYING.LGPL:taglib" \
         "../src_VkCanvasLbLaw/LICENSE:Vk_Canvas_Lb_LAW"
     do
-        _src="streamer/${f%%:*}"; _name="${f##*:}"
+        _src="src_Streamer/${f%%:*}"; _name="${f##*:}"
         [[ -f "${_src}" ]] && install -Dm644 "${_src}" "${_lic}/LICENSE.${_name}"
     done
 }
